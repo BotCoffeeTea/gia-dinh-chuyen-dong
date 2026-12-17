@@ -1,0 +1,62 @@
+name: Animate family photo
+
+on:
+  push:
+    paths:
+      - "input/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  animate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find photo in input/
+        id: photo
+        run: |
+          IMG=$(find input -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) | sort | head -n 1)
+          if [ -z "$IMG" ]; then
+            echo "No .jpg/.jpeg/.png/.webp file found in input/" >&2
+            exit 1
+          fi
+          echo "Found: $IMG"
+          echo "path=$IMG" >> "$GITHUB_OUTPUT"
+
+      - name: Build request JSON
+        env:
+          IMG_PATH: ${{ steps.photo.outputs.path }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+        run: |
+          ENC=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["IMG_PATH"]))')
+          URL="https://raw.githubusercontent.com/${REPO}/${REF}/${ENC}"
+          echo "Image URL: ${URL}"
+          PROMPT="Toàn bộ gia đình đứng trước cửa nhà, nhìn về ống kính. Camera cố định, khung hình giữ nguyên như ảnh gốc. Mọi người cử động nhẹ nhàng, tự nhiên: các em bé vẫy tay chào, người lớn mỉm cười, đầu và vai cử động nhẹ, tóc khẽ bay trong gió. Giữ nguyên khuôn mặt, nét mặt, trang phục, màu da và vị trí của từng người; không thêm, không mất, không thay đổi người nào. Ánh sáng và hậu cảnh giữ y như ảnh gốc, không chữ, không phụ đề."
+          jq -n \
+            --arg image_url "${URL}" \
+            --arg prompt "${PROMPT}" \
+            '{image_url: $image_url, prompt: $prompt, resolution: "1080P", duration: 10, seed: 0, watermark: false}' \
+            > request.json
+          cat request.json
+
+      - name: Generate video (HappyHorse 1.0 I2V)
+        env:
+          RUNCOMFY_TOKEN: ${{ secrets.RUNCOMFY_TOKEN }}
+        run: |
+          if [ -z "${RUNCOMFY_TOKEN}" ]; then
+            echo "Missing RUNCOMFY_TOKEN secret (Settings > Secrets and variables > Actions)" >&2
+            exit 1
+          fi
+          npx -y @runcomfy/cli run happyhorse/happyhorse-1-0/image-to-video \
+            --input-file request.json --output-dir out --poll-secs 5
+
+      - name: Upload video
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-animation
+          path: out/
+          if-no-files-found: error

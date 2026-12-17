@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "input/**"
+      - ".github/workflows/animate.yml"
   workflow_dispatch:
 
 permissions:
@@ -51,7 +52,7 @@ jobs:
             echo "Missing RUNCOMFY_TOKEN secret (Settings > Secrets and variables > Actions)" >&2
             exit 1
           fi
-          npx -y @runcomfy/cli run happyhorse/happyhorse-1-0/image-to-video \
+          npx -y @runcomfy/cli run happyhorse/happyhorse-1.0/image-to-video \
             --input-file request.json --output-dir out --poll-secs 5
 
       - name: Upload video

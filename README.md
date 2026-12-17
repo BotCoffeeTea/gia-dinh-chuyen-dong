@@ -1,6 +1,6 @@
 # Gia Đình Chuyển Động
 
-Tạo video 10 giây từ ảnh gia đình bằng RunComfy (HappyHorse 1.0 image-to-video), giữ nguyên mọi người và khuôn mặt.
+Tạo video 10 giây từ ảnh gia đình bằng RunComfy (HappyHorse 1.0 I2V, model `happyhorse/happyhorse-1.0/image-to-video`), giữ nguyên mọi người và khuôn mặt.
 
 ## Cách dùng
 
